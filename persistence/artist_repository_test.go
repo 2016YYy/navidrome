@@ -206,7 +206,7 @@ var _ = Describe("ArtistRepository", func() {
 				_, _, _ = restrictedFixture("dupscope")
 				allLibs, err := sqlb.Select("id").From("library").Column[int](ctx, testDB())
 				Expect(err).ToNot(HaveOccurred())
-				Expect(len(allLibs)).To(BeNumerically(">", 1))
+				Expect(allLibs).To(HaveLen(BeNumerically(">", 1)))
 				req := append(slices.Clone(allLibs[1:]), allLibs[1])
 				admin := model.User{ID: "a", IsAdmin: true}
 				Expect(scope(admin, sqlb.Eq{"library_id": req})).To(Equal(req))
@@ -216,7 +216,7 @@ var _ = Describe("ArtistRepository", func() {
 				_, _, _ = restrictedFixture("coverscope")
 				allLibs, err := sqlb.Select("id").From("library").Column[int](ctx, testDB())
 				Expect(err).ToNot(HaveOccurred())
-				Expect(len(allLibs)).To(BeNumerically(">", 1))
+				Expect(allLibs).To(HaveLen(BeNumerically(">", 1)))
 				granted := allLibs[1:]
 				user := model.User{ID: "c", Libraries: slice.Map(granted, func(id int) model.Library { return model.Library{ID: id} })}
 				Expect(scope(user, sqlb.Eq{"library_id": granted})).To(Equal(granted))
@@ -291,11 +291,12 @@ var _ = Describe("ArtistRepository", func() {
 							"composer": {"s": 500, "m": 5, "a": 1},
 						},
 					}
-					statsJSON, _ := json.Marshal(stats)
+					statsJSON, err := json.Marshal(stats)
+					Expect(err).ToNot(HaveOccurred())
 					dba.LibraryStatsJSON = string(statsJSON)
 					dba.SimilarArtists = `[{"id":"2","Name":"AC/DC"},{"name":"Test;With:Sep,Chars"}]`
 
-					err := dba.PostScan()
+					err = dba.PostScan()
 					Expect(err).ToNot(HaveOccurred())
 					Expect(dba.Artist.Size).To(Equal(int64(1000)))
 					Expect(dba.Artist.SongCount).To(Equal(10))
@@ -840,7 +841,7 @@ var _ = Describe("ArtistRepository", func() {
 				It("paginates all artists in natural order without overlaps or gaps", func() {
 					all, err := repo.Search(ctx, "", model.QueryOptions{Max: 1000})
 					Expect(err).ToNot(HaveOccurred())
-					Expect(len(all)).To(BeNumerically(">", 1))
+					Expect(all).To(HaveLen(BeNumerically(">", 1)))
 
 					var paged model.Artists
 					pageSize := 2
@@ -887,7 +888,7 @@ var _ = Describe("ArtistRepository", func() {
 
 						all, err := restrictedRepo.Search(restrictedCtx, "", model.QueryOptions{Max: 1000, Filters: filter})
 						Expect(err).ToNot(HaveOccurred())
-						Expect(len(all)).To(BeNumerically(">", 1))
+						Expect(all).To(HaveLen(BeNumerically(">", 1)))
 						for _, a := range all {
 							Expect(a.ID).ToNot(Equal(lib2Artist.ID))
 						}
